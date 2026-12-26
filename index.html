@@ -1,0 +1,384 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Console gratuita per portare musica YouTube, playlist di riferimento Spotify e radio diretta nelle stanze IMVU.">
+  <title>IMVU-Live-Music</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="hero">
+    <nav class="topbar" aria-label="Navigazione principale">
+      <a class="brand" href="#top" aria-label="IMVU-Live-Music">
+        <span class="brand-mark" aria-hidden="true">♪</span>
+        <span>IMVU-Live-Music</span>
+      </a>
+      <div class="nav-links">
+        <a href="#coda">Coda</a>
+        <a href="#spotify">Spotify</a>
+        <a href="#imvu">IMVU</a>
+        <a href="#radio">Radio live</a>
+      </div>
+    </nav>
+
+    <div class="hero-grid" id="top">
+      <div>
+        <p class="eyebrow">Progetto 1 di 3 · Musica nelle stanze</p>
+        <h1>La tua room, la tua colonna sonora.</h1>
+        <p class="lead">
+          Prepara una coda YouTube dal browser, genera lo script ufficiale per la Live Room
+          oppure collega una radio diretta alla funzione Radio Streaming di IMVU.
+        </p>
+        <div class="hero-actions">
+          <a class="button primary" href="#coda">Crea la coda</a>
+          <a class="button ghost" href="#imvu">Genera lo script IMVU</a>
+        </div>
+      </div>
+      <aside class="truth-card" aria-label="Limiti importanti">
+        <h2>Prima la diagnosi, poi la festa</h2>
+        <ul>
+          <li><strong>YouTube:</strong> la musica viene riprodotta dal player YouTube dentro IMVU, non scaricata né ritrasmessa.</li>
+          <li><strong>Spotify:</strong> playlist e brani possono essere collegati come riferimento; l’audio Spotify non può essere catturato o ritrasmesso.</li>
+          <li><strong>Radio:</strong> per file tuoi o con licenza puoi trasmettere dal browser tramite il relay incluso.</li>
+        </ul>
+      </aside>
+    </div>
+  </header>
+
+  <main>
+    <section class="mode-grid" aria-label="Modalità disponibili">
+      <article class="mode-card accent-red">
+        <span class="mode-number">01</span>
+        <h2>YouTube in Live Room</h2>
+        <p>Modalità gratuita consigliata. La console crea uno script Lua con coda, richieste e comandi chat.</p>
+        <a href="#imvu">Prepara lo script</a>
+      </article>
+      <article class="mode-card accent-green">
+        <span class="mode-number">02</span>
+        <h2>Playlist Spotify collegata</h2>
+        <p>Apri la playlist nella console, usala come scaletta e abbina i brani a video YouTube riproducibili.</p>
+        <a href="#spotify">Collega Spotify</a>
+      </article>
+      <article class="mode-card accent-gold">
+        <span class="mode-number">03</span>
+        <h2>Radio diretta</h2>
+        <p>Usa uno stream HTTPS esistente oppure trasmetti microfono e file locali con il relay open source.</p>
+        <a href="#radio">Configura la radio</a>
+      </article>
+    </section>
+
+    <section class="panel" id="coda">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">Console DJ</p>
+          <h2>Coda YouTube</h2>
+        </div>
+        <p>Aggiungi video singoli o importa una playlist. La durata serve allo script per passare al brano successivo.</p>
+      </div>
+
+      <div class="two-column">
+        <div class="stack">
+          <form id="add-video-form" class="card form-card">
+            <h3>Aggiungi un video</h3>
+            <label>
+              Link YouTube
+              <input id="video-url" type="url" inputmode="url" placeholder="https://www.youtube.com/watch?v=..." required>
+            </label>
+            <div class="form-row">
+              <label>
+                Titolo <span class="optional">facoltativo</span>
+                <input id="video-title" type="text" placeholder="Lo recupero da YouTube se lo lasci vuoto">
+              </label>
+              <label class="small-field">
+                Durata
+                <input id="video-duration" type="text" inputmode="numeric" placeholder="3:30">
+              </label>
+            </div>
+            <button class="button primary" type="submit">Aggiungi alla coda</button>
+            <p class="hint">Se non conosci la durata, riproduci l’anteprima: la console la leggerà dal player.</p>
+          </form>
+
+          <form id="playlist-form" class="card form-card">
+            <h3>Importa una playlist YouTube</h3>
+            <label>
+              Link playlist
+              <input id="playlist-url" type="url" inputmode="url" placeholder="https://www.youtube.com/playlist?list=...">
+            </label>
+            <label>
+              Chiave YouTube Data API <span class="optional">facoltativa, resta nel browser</span>
+              <input id="youtube-api-key" type="password" autocomplete="off" placeholder="Necessaria per leggere tutti i video della playlist">
+            </label>
+            <button class="button secondary" type="submit">Importa playlist</button>
+            <p class="hint">Senza chiave puoi aggiungere i video uno alla volta. La chiave non viene inviata a questo sito: GitHub Pages è statico.</p>
+          </form>
+
+          <div class="card">
+            <h3>Condividi o salva la scaletta</h3>
+            <div class="button-row">
+              <button id="share-queue" class="button secondary" type="button">Copia link scaletta</button>
+              <button id="export-queue" class="button ghost dark" type="button">Esporta JSON</button>
+              <label class="button ghost dark file-button">
+                Importa JSON
+                <input id="import-queue" type="file" accept="application/json,.json" hidden>
+              </label>
+              <button id="clear-queue" class="button danger" type="button">Svuota</button>
+            </div>
+            <p id="queue-status" class="status" role="status" aria-live="polite"></p>
+          </div>
+        </div>
+
+        <div class="stack">
+          <div class="card player-card">
+            <div class="player-heading">
+              <div>
+                <p class="eyebrow">Anteprima locale</p>
+                <h3 id="now-playing-title">Nessun brano selezionato</h3>
+              </div>
+              <span id="queue-count" class="pill">0 brani</span>
+            </div>
+            <div class="video-shell">
+              <div id="youtube-player" class="video-placeholder">Aggiungi un video per vedere l’anteprima.</div>
+            </div>
+            <div class="button-row transport">
+              <button id="preview-prev" class="button ghost dark" type="button">Precedente</button>
+              <button id="preview-play" class="button primary" type="button">Riproduci</button>
+              <button id="preview-pause" class="button secondary" type="button">Pausa</button>
+              <button id="preview-next" class="button ghost dark" type="button">Successivo</button>
+            </div>
+            <p class="hint">L’anteprima suona solo nel tuo browser. In IMVU sarà lo script a comandare lo schermo della stanza.</p>
+          </div>
+
+          <div class="card">
+            <h3>Scaletta</h3>
+            <ol id="queue-list" class="queue-list"></ol>
+            <p id="empty-queue" class="empty">La coda è vuota. Un silenzio molto elegante, ma poco ballabile.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel spotify-panel" id="spotify">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">Scaletta di riferimento</p>
+          <h2>Collega una playlist Spotify</h2>
+        </div>
+        <p>Spotify resta dentro il suo player ufficiale. Da qui puoi consultare la playlist e cercare su YouTube il brano da mettere in coda.</p>
+      </div>
+
+      <div class="two-column">
+        <form id="spotify-form" class="card form-card">
+          <h3>Link Spotify</h3>
+          <label>
+            Playlist, album o brano
+            <input id="spotify-url" type="url" inputmode="url" placeholder="https://open.spotify.com/playlist/...">
+          </label>
+          <button class="button spotify-button" type="submit">Mostra nella console</button>
+          <div class="notice">
+            <strong>Perché non si ritrasmette?</strong>
+            Spotify vieta il broadcasting verso più ascoltatori e non espone l’audio grezzo al browser. Questo strumento non aggira DRM o condizioni d’uso.
+          </div>
+          <label>
+            Brano da abbinare
+            <input id="spotify-match-query" type="text" placeholder="Artista - Titolo">
+          </label>
+          <div class="button-row">
+            <button id="spotify-search-youtube" class="button secondary" type="button">Cerca su YouTube</button>
+            <button id="spotify-use-title" class="button ghost dark" type="button">Usa titolo playlist</button>
+          </div>
+          <p class="hint">Apri il risultato giusto, copia il link YouTube e aggiungilo alla coda qui sopra.</p>
+          <p id="spotify-status" class="status" role="status" aria-live="polite"></p>
+        </form>
+
+        <div class="card spotify-embed-card">
+          <h3 id="spotify-title">Nessuna playlist collegata</h3>
+          <div id="spotify-embed" class="spotify-placeholder">
+            Incolla un link Spotify per vedere qui il player ufficiale.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel" id="imvu">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">Live Room scripting</p>
+          <h2>Genera lo script per IMVU</h2>
+        </div>
+        <p>Serve una Live Room con accesso allo scripting. In modalità decorazione sul Web cerca il pulsante <code>&lt;/&gt;</code>.</p>
+      </div>
+
+      <div class="two-column">
+        <form id="imvu-form" class="card form-card">
+          <h3>Configurazione stanza</h3>
+          <label>
+            Link della room <span class="optional">solo promemoria locale</span>
+            <input id="room-url" type="url" inputmode="url" placeholder="https://www.imvu.com/next/chat/...">
+          </label>
+          <div class="form-row">
+            <label>
+              PID schermo YouTube
+              <input id="screen-pid" type="number" min="0" step="1" value="52977230">
+            </label>
+            <label>
+              Etichetta schermo
+              <input id="screen-label" type="text" value="screen">
+            </label>
+          </div>
+          <div class="form-row">
+            <label>
+              Materiale / target
+              <input id="target-name" type="text" value="material1">
+            </label>
+            <label>
+              Nodo pavimento
+              <input id="screen-node" type="text" value="furniture.Floor.300">
+            </label>
+          </div>
+          <div class="form-row four">
+            <label>X<input id="screen-x" type="number" step="0.01" value="-0.11"></label>
+            <label>Y<input id="screen-y" type="number" step="0.01" value="0"></label>
+            <label>Z<input id="screen-z" type="number" step="0.01" value="-5.36"></label>
+            <label>Rotazione<input id="screen-yaw" type="number" step="0.01" value="1.7"></label>
+          </div>
+          <label>
+            CID moderatori autorizzati <span class="optional">separati da virgola</span>
+            <input id="authorized-cids" type="text" inputmode="numeric" placeholder="12345678, 87654321">
+          </label>
+          <div class="form-row">
+            <label>
+              Volume iniziale
+              <input id="script-volume" type="number" min="0" max="100" step="1" value="80">
+            </label>
+            <label>
+              Durata richieste
+              <input id="request-duration" type="text" inputmode="numeric" value="4:00">
+            </label>
+          </div>
+          <div class="checks">
+            <label><input id="script-loop" type="checkbox" checked> Ripeti la coda</label>
+            <label><input id="script-autoplay" type="checkbox"> Avvia automaticamente</label>
+            <label><input id="script-requests" type="checkbox" checked> Accetta <code>!request</code></label>
+          </div>
+          <p class="hint">PID e posizione sono valori di esempio dalla documentazione IMVU: adattali alla tua stanza. Metti PID 0 se lo schermo è già presente con la stessa etichetta.</p>
+        </form>
+
+        <div class="card script-card">
+          <div class="player-heading">
+            <div>
+              <p class="eyebrow">Script Lua</p>
+              <h3>Pronto da incollare in IMVU</h3>
+            </div>
+            <span id="script-track-count" class="pill">0 brani</span>
+          </div>
+          <textarea id="lua-output" spellcheck="false" aria-label="Script Lua generato"></textarea>
+          <div class="button-row">
+            <button id="copy-lua" class="button primary" type="button">Copia script</button>
+            <button id="download-lua" class="button secondary" type="button">Scarica .lua</button>
+            <button id="refresh-lua" class="button ghost dark" type="button">Rigenera</button>
+          </div>
+          <p id="lua-status" class="status" role="status" aria-live="polite"></p>
+          <ol class="steps">
+            <li>Apri la Live Room in IMVU Web e entra in modalità decorazione.</li>
+            <li>Premi <code>&lt;/&gt;</code>, crea un nuovo room script e incolla il codice.</li>
+            <li>Salva, avvia lo script e in chat scrivi <code>!play</code>.</li>
+            <li>Gli ospiti possono usare <code>!queue</code> e, se attivo, <code>!request &lt;link YouTube&gt;</code>.</li>
+          </ol>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel radio-panel" id="radio">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">Radio Streaming IMVU</p>
+          <h2>Stream diretto e DJ dal browser</h2>
+        </div>
+        <p>IMVU accetta un link audio diretto HTTPS. Host e moderatori lo inseriscono da Media → Radio Streaming.</p>
+      </div>
+
+      <div class="two-column">
+        <div class="stack">
+          <div class="card form-card">
+            <h3>Prova uno stream esistente</h3>
+            <label>
+              URL diretto HTTPS
+              <input id="radio-stream-url" type="url" inputmode="url" placeholder="https://esempio.com/radio.mp3">
+            </label>
+            <audio id="radio-test-player" controls preload="none"></audio>
+            <div class="button-row">
+              <button id="test-radio" class="button secondary" type="button">Carica e prova</button>
+              <button id="copy-radio-url" class="button ghost dark" type="button">Copia per IMVU</button>
+            </div>
+            <p class="hint">Il link deve riprodurre audio da solo nel browser. La pagina web di una radio, di solito, non basta.</p>
+          </div>
+
+          <div class="card">
+            <h3>File locali</h3>
+            <label class="drop-zone" id="local-drop-zone">
+              <strong>Scegli o trascina file audio</strong>
+              <span>MP3, WAV, OGG, M4A e altri formati supportati dal browser</span>
+              <input id="local-files" type="file" accept="audio/*" multiple hidden>
+            </label>
+            <audio id="local-player" controls preload="metadata"></audio>
+            <ol id="local-queue" class="queue-list compact"></ol>
+            <p class="hint">Usa soltanto musica tua, libera o per cui hai i diritti di trasmissione pubblica.</p>
+          </div>
+        </div>
+
+        <div class="card form-card broadcast-card">
+          <h3>Trasmetti con il relay incluso</h3>
+          <p>
+            GitHub Pages ospita gratis questa console, ma non può fare da server radio.
+            Avvia il relay del repository sul tuo computer o su un host tuo, esponilo in HTTPS e collega qui il browser.
+          </p>
+          <label>
+            Indirizzo relay
+            <input id="relay-url" type="url" inputmode="url" placeholder="https://radio.tuodominio.it">
+          </label>
+          <label>
+            Token di trasmissione
+            <input id="relay-token" type="password" autocomplete="off" placeholder="Lo stesso BROADCAST_TOKEN del relay">
+          </label>
+          <div class="checks">
+            <label><input id="broadcast-local" type="checkbox" checked> Includi file locali</label>
+            <label><input id="broadcast-mic" type="checkbox"> Includi microfono</label>
+            <label><input id="monitor-local" type="checkbox" checked> Ascolta i file in locale</label>
+          </div>
+          <div class="button-row">
+            <button id="start-broadcast" class="button primary" type="button">Vai in onda</button>
+            <button id="stop-broadcast" class="button danger" type="button" disabled>Ferma</button>
+          </div>
+          <p id="broadcast-status" class="status" role="status" aria-live="polite">Relay non collegato.</p>
+          <label>
+            Link da incollare in IMVU
+            <input id="relay-radio-url" type="text" readonly placeholder="https://radio.tuodominio.it/radio.mp3">
+          </label>
+          <button id="copy-relay-radio" class="button secondary" type="button">Copia link radio</button>
+          <div class="notice">
+            La console non cattura audio di sistema, schede YouTube o Spotify. È una scelta precisa: niente scorciatoie contro DRM e condizioni d’uso.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel roadmap">
+      <p class="eyebrow">Tre progetti separati</p>
+      <h2>Questo è il primo: musica.</h2>
+      <div class="roadmap-grid">
+        <article><strong>1 · IMVU-Live-Music</strong><span>Coda, richieste, YouTube, Spotify come riferimento e radio diretta.</span></article>
+        <article><strong>2 · Controllo chat</strong><span>Progetto separato, da costruire dopo.</span></article>
+        <article><strong>3 · Controllo persone</strong><span>Progetto separato, limitato alle tue stanze e a regole trasparenti.</span></article>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <p>IMVU-Live-Music è un progetto indipendente e non è affiliato a IMVU, YouTube o Spotify.</p>
+    <p>Usa musica e stream soltanto se ne hai i diritti o una licenza valida.</p>
+  </footer>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

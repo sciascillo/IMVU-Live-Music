@@ -1,0 +1,1 @@
+{"dependencies":{"ws":"^8.18.0"},"description":"Relay WebSocket -> MP3 per IMVU-Live-Music","engines":{"node":">=20"},"name":"imvu-live-music-relay","private":true,"scripts":{"check":"node --check relay.mjs","start":"node relay.mjs"},"type":"module","version":"0.1.0"}
