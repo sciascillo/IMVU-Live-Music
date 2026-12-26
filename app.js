@@ -8,8 +8,10 @@ import {
   parseSpotifyUrl,
   parseYouTubeUrl,
 } from "./lib.js";
+import { getLanguage, normalizeLanguage, setLanguage, t } from "./i18n.js";
 
 const STORAGE_KEY = "imvu-live-music-v1";
+const LANGUAGE_KEY = "imvu-live-music-language";
 const $ = (selector) => document.querySelector(selector);
 
 const els = {
@@ -136,6 +138,7 @@ function settingsFromForm() {
     loop: els.scriptLoop.checked,
     autoplay: els.scriptAutoplay.checked,
     requestsEnabled: els.scriptRequests.checked,
+    language: getLanguage(),
   };
 }
 
@@ -165,6 +168,7 @@ function persist() {
     spotifyUrl: els.spotifyUrl.value.trim(),
     radioStreamUrl: els.radioStreamUrl.value.trim(),
     relayUrl: els.relayUrl.value.trim(),
+    language: getLanguage(),
   };
   localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
 }
@@ -195,6 +199,11 @@ function restore() {
     if (source.radioStreamUrl) els.radioStreamUrl.value = source.radioStreamUrl;
     if (source.relayUrl) els.relayUrl.value = source.relayUrl;
   }
+
+  const urlLanguage = new URLSearchParams(location.search).get("lang");
+  const savedLanguage = localStorage.getItem(LANGUAGE_KEY);
+  const browserLanguage = navigator.language?.toLowerCase().startsWith("it") ? "it" : "en";
+  setLanguage(normalizeLanguage(urlLanguage || source?.settings?.language || source?.language || savedLanguage || browserLanguage));
 }
 
 function currentItem() {
@@ -204,9 +213,9 @@ function currentItem() {
 function renderQueue() {
   els.queueList.replaceChildren();
   els.emptyQueue.hidden = state.queue.length > 0;
-  els.queueCount.textContent = `${state.queue.length} ${state.queue.length === 1 ? "brano" : "brani"}`;
+  els.queueCount.textContent = t(state.queue.length === 1 ? "trackSingular" : "trackPlural", { count: state.queue.length });
   els.scriptTrackCount.textContent = els.queueCount.textContent;
-  els.nowPlayingTitle.textContent = currentItem()?.title || "Nessun brano selezionato";
+  els.nowPlayingTitle.textContent = currentItem()?.title || t("noTrackSelected");
 
   state.queue.forEach((item, index) => {
     const li = document.createElement("li");
@@ -238,10 +247,10 @@ function renderQueue() {
       return button;
     };
     actions.append(
-      makeButton("▶", "Seleziona e riproduci", () => selectTrack(index, true)),
-      makeButton("↑", "Sposta su", () => moveTrack(index, -1)),
-      makeButton("↓", "Sposta giù", () => moveTrack(index, 1)),
-      makeButton("×", "Rimuovi", () => removeTrack(index)),
+      makeButton("▶", t("selectPlay"), () => selectTrack(index, true)),
+      makeButton("↑", t("moveUp"), () => moveTrack(index, -1)),
+      makeButton("↓", t("moveDown"), () => moveTrack(index, 1)),
+      makeButton("×", t("remove"), () => removeTrack(index)),
     );
 
     li.append(number, body, actions);
@@ -271,20 +280,20 @@ function removeTrack(index) {
 
 async function fetchYouTubeTitle(url) {
   const response = await fetch(`https://www.youtube.com/oembed?url=${encodeURIComponent(url)}&format=json`);
-  if (!response.ok) throw new Error("YouTube non ha restituito il titolo");
+  if (!response.ok) throw new Error(t("youtubeTitleError"));
   const data = await response.json();
   return data.title || "Video YouTube";
 }
 
 async function addVideo(rawUrl, rawTitle = "", rawDuration = "") {
   const parsed = parseYouTubeUrl(rawUrl);
-  if (!parsed?.videoId) throw new Error("Serve un link a un singolo video YouTube.");
+  if (!parsed?.videoId) throw new Error(t("singleVideoError"));
   let title = rawTitle.trim();
   if (!title) {
     try {
       title = await fetchYouTubeTitle(parsed.url);
     } catch {
-      title = "Video YouTube";
+      title = t("videoFallback");
     }
   }
   const item = {
@@ -310,7 +319,7 @@ els.addVideoForm.addEventListener("submit", async (event) => {
     els.videoUrl.value = "";
     els.videoTitle.value = "";
     els.videoDuration.value = "";
-    setStatus(els.queueStatus, `Aggiunto: ${item.title}`);
+    setStatus(els.queueStatus, t("added", { title: item.title }));
     if (state.queue.length === 1) await cueCurrent(false);
   } catch (error) {
     setStatus(els.queueStatus, error.message, true);
@@ -331,13 +340,13 @@ async function importYouTubePlaylist(playlistId, apiKey) {
     });
     if (pageToken) params.set("pageToken", pageToken);
     const response = await fetch(`https://www.googleapis.com/youtube/v3/playlistItems?${params}`);
-    if (!response.ok) throw new Error("Importazione playlist non riuscita. Controlla chiave API e privacy della playlist.");
+    if (!response.ok) throw new Error(t("playlistImportError"));
     const data = await response.json();
     const ids = (data.items || [])
       .map((item) => item.contentDetails?.videoId)
       .filter(Boolean);
     const titles = new Map(
-      (data.items || []).map((item) => [item.contentDetails?.videoId, item.snippet?.title || "Video YouTube"]),
+      (data.items || []).map((item) => [item.contentDetails?.videoId, item.snippet?.title || t("videoFallback")]),
     );
 
     if (ids.length) {
@@ -378,26 +387,26 @@ els.playlistForm.addEventListener("submit", async (event) => {
   const parsed = parseYouTubeUrl(els.playlistUrl.value);
   const apiKey = els.youtubeApiKey.value.trim();
   if (!parsed?.playlistId) {
-    setStatus(els.queueStatus, "Non ho trovato l’ID della playlist nel link.", true);
+    setStatus(els.queueStatus, t("playlistIdError"), true);
     return;
   }
   if (!apiKey) {
     setStatus(
       els.queueStatus,
-      "Per importare automaticamente tutti i video serve una chiave YouTube Data API. In alternativa aggiungi i video uno alla volta.",
+      t("playlistApiKeyNeeded"),
       true,
     );
     return;
   }
   const button = els.playlistForm.querySelector("button[type=submit]");
   button.disabled = true;
-  setStatus(els.queueStatus, "Importo la playlist…");
+  setStatus(els.queueStatus, t("importingPlaylist"));
   try {
     const imported = await importYouTubePlaylist(parsed.playlistId, apiKey);
-    if (!imported.length) throw new Error("La playlist non contiene video accessibili.");
+    if (!imported.length) throw new Error(t("playlistEmpty"));
     state.queue.push(...imported);
     renderQueue();
-    setStatus(els.queueStatus, `Importati ${imported.length} video dalla playlist.`);
+    setStatus(els.queueStatus, t("importedVideos", { count: imported.length }));
   } catch (error) {
     setStatus(els.queueStatus, error.message, true);
   } finally {
@@ -409,7 +418,7 @@ els.clearQueue.addEventListener("click", () => {
   state.queue = [];
   state.currentIndex = 0;
   renderQueue();
-  setStatus(els.queueStatus, "Coda svuotata.");
+  setStatus(els.queueStatus, t("queueCleared"));
 });
 
 els.shareQueue.addEventListener("click", async () => {
@@ -418,15 +427,15 @@ els.shareQueue.addEventListener("click", async () => {
     currentIndex: state.currentIndex,
     settings: settingsFromForm(),
   });
-  const url = `${location.origin}${location.pathname}#q=${encoded}`;
-  history.replaceState(null, "", `#q=${encoded}`);
-  await copyText(url, els.queueStatus, "Link della scaletta copiato.");
+  const url = `${location.origin}${location.pathname}?lang=${getLanguage()}#q=${encoded}`;
+  history.replaceState(null, "", `?lang=${getLanguage()}#q=${encoded}`);
+  await copyText(url, els.queueStatus, t("shareCopied"));
 });
 
 els.exportQueue.addEventListener("click", () => {
   const payload = JSON.stringify({ queue: state.queue, settings: settingsFromForm() }, null, 2);
   downloadText(payload, "imvu-live-music-scaletta.json", "application/json");
-  setStatus(els.queueStatus, "Scaletta esportata in JSON.");
+  setStatus(els.queueStatus, t("exported"));
 });
 
 els.importQueue.addEventListener("change", async () => {
@@ -437,10 +446,11 @@ els.importQueue.addEventListener("change", async () => {
     state.queue = normalizeQueue(data.queue || data);
     state.currentIndex = 0;
     if (data.settings) applySettings(data.settings);
+    if (data.settings?.language) switchLanguage(data.settings.language);
     renderQueue();
-    setStatus(els.queueStatus, `Importati ${state.queue.length} brani.`);
+    setStatus(els.queueStatus, t("importedTracks", { count: state.queue.length }));
   } catch {
-    setStatus(els.queueStatus, "File JSON non valido.", true);
+    setStatus(els.queueStatus, t("invalidJson"), true);
   } finally {
     els.importQueue.value = "";
   }
@@ -468,7 +478,7 @@ function loadYouTubeApi() {
     const script = document.createElement("script");
     script.src = "https://www.youtube.com/iframe_api";
     script.async = true;
-    script.onerror = () => reject(new Error("Impossibile caricare il player YouTube."));
+    script.onerror = () => reject(new Error(t("youtubePlayerLoadError")));
     document.head.append(script);
   });
   return youtubeApiPromise;
@@ -499,7 +509,7 @@ async function ensurePlayer() {
         if (event.data === YT.PlayerState.ENDED) selectTrack(state.currentIndex + 1, true);
       },
       onError: () => {
-        setStatus(els.queueStatus, "Questo video non è riproducibile nell’anteprima o non consente l’incorporamento.", true);
+        setStatus(els.queueStatus, t("previewError"), true);
       },
     },
   });
@@ -519,7 +529,7 @@ function updateCurrentDurationFromPlayer() {
     renderQueue();
   }
   const title = youtubePlayer.getVideoData?.().title;
-  if (title && item.title === "Video YouTube") {
+  if (title && ["Video YouTube", "YouTube video"].includes(item.title)) {
     item.title = title;
     renderQueue();
   }
@@ -547,7 +557,7 @@ async function selectTrack(index, autoplay = false) {
 
 els.previewPlay.addEventListener("click", async () => {
   if (!currentItem()) {
-    setStatus(els.queueStatus, "Aggiungi prima un video alla coda.", true);
+    setStatus(els.queueStatus, t("addVideoFirst"), true);
     return;
   }
   const player = await ensurePlayer();
@@ -561,13 +571,13 @@ els.previewPrev.addEventListener("click", () => selectTrack(state.currentIndex -
 
 async function loadSpotify(rawUrl) {
   const parsed = parseSpotifyUrl(rawUrl);
-  if (!parsed) throw new Error("Link Spotify non riconosciuto.");
+  if (!parsed) throw new Error(t("spotifyInvalid"));
   state.spotify = parsed;
-  els.spotifyTitle.textContent = "Carico da Spotify…";
+  els.spotifyTitle.textContent = t("loadingSpotify");
   els.spotifyEmbed.replaceChildren();
   const iframe = document.createElement("iframe");
   iframe.src = parsed.embedUrl;
-  iframe.title = "Player Spotify";
+  iframe.title = t("spotifyPlayer");
   iframe.loading = "lazy";
   iframe.allow = "autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture";
   els.spotifyEmbed.append(iframe);
@@ -576,14 +586,14 @@ async function loadSpotify(rawUrl) {
     const response = await fetch(`https://open.spotify.com/oembed?url=${encodeURIComponent(parsed.url)}`);
     if (!response.ok) throw new Error("oEmbed non disponibile");
     const data = await response.json();
-    els.spotifyTitle.textContent = data.title || "Contenuto Spotify collegato";
+    els.spotifyTitle.textContent = data.title || t("spotifyConnectedFallback");
     if (!els.spotifyMatchQuery.value.trim() && parsed.type === "track") {
       els.spotifyMatchQuery.value = data.title || "";
     }
   } catch {
-    els.spotifyTitle.textContent = "Contenuto Spotify collegato";
+    els.spotifyTitle.textContent = t("spotifyConnectedFallback");
   }
-  setStatus(els.spotifyStatus, "Playlist Spotify collegata come riferimento. Ora abbina i brani a link YouTube.");
+  setStatus(els.spotifyStatus, t("spotifyConnected"));
   persist();
 }
 
@@ -597,8 +607,8 @@ els.spotifyForm.addEventListener("submit", async (event) => {
 });
 
 els.spotifyUseTitle.addEventListener("click", () => {
-  const title = els.spotifyTitle.textContent.replace(/^Carico da Spotify…$/, "").trim();
-  if (title && title !== "Nessuna playlist collegata") {
+  const title = els.spotifyTitle.textContent.replace(/^(Carico da Spotify…|Loading from Spotify…)$/, "").trim();
+  if (title && !["Nessuna playlist collegata", "No playlist linked"].includes(title)) {
     els.spotifyMatchQuery.value = title;
   }
 });
@@ -606,7 +616,7 @@ els.spotifyUseTitle.addEventListener("click", () => {
 els.spotifySearchYoutube.addEventListener("click", () => {
   const query = els.spotifyMatchQuery.value.trim();
   if (!query) {
-    setStatus(els.spotifyStatus, "Scrivi artista e titolo da cercare.", true);
+    setStatus(els.spotifyStatus, t("spotifySearchNeeded"), true);
     return;
   }
   window.open(
@@ -621,7 +631,7 @@ els.spotifySearchYoutube.addEventListener("click", () => {
 
 function refreshLua(announce = true) {
   els.luaOutput.value = generateLuaScript(settingsFromForm(), state.queue);
-  if (announce) setStatus(els.luaStatus, "Script rigenerato con la coda attuale.");
+  if (announce) setStatus(els.luaStatus, t("scriptRegenerated"));
 }
 
 [
@@ -653,25 +663,25 @@ function refreshLua(announce = true) {
 
 els.refreshLua.addEventListener("click", () => refreshLua(true));
 els.copyLua.addEventListener("click", () =>
-  copyText(els.luaOutput.value, els.luaStatus, "Script Lua copiato. Ora incollalo nella Live Room."),
+  copyText(els.luaOutput.value, els.luaStatus, t("scriptCopied")),
 );
 els.downloadLua.addEventListener("click", () => {
   downloadText(els.luaOutput.value, "imvu-live-music.lua", "text/plain");
-  setStatus(els.luaStatus, "Script Lua scaricato.");
+  setStatus(els.luaStatus, t("scriptDownloaded"));
 });
 
 els.testRadio.addEventListener("click", async () => {
   const url = els.radioStreamUrl.value.trim();
   if (!url.startsWith("https://")) {
-    setStatus(els.broadcastStatus, "Per IMVU serve un link diretto HTTPS.", true);
+    setStatus(els.broadcastStatus, t("directHttpsNeeded"), true);
     return;
   }
   els.radioTestPlayer.src = url;
   try {
     await els.radioTestPlayer.play();
-    setStatus(els.broadcastStatus, "Stream caricato. Se lo senti, puoi incollarlo in IMVU Radio Streaming.");
+    setStatus(els.broadcastStatus, t("streamLoaded"));
   } catch {
-    setStatus(els.broadcastStatus, "Il browser non riesce a riprodurre questo stream. Controlla che sia un link audio diretto.", true);
+    setStatus(els.broadcastStatus, t("streamFailed"), true);
   }
   persist();
 });
@@ -679,10 +689,10 @@ els.testRadio.addEventListener("click", async () => {
 els.copyRadioUrl.addEventListener("click", () => {
   const url = els.radioStreamUrl.value.trim();
   if (!url) {
-    setStatus(els.broadcastStatus, "Inserisci prima il link dello stream.", true);
+    setStatus(els.broadcastStatus, t("streamUrlFirst"), true);
     return;
   }
-  copyText(url, els.broadcastStatus, "Link radio copiato per IMVU.");
+  copyText(url, els.broadcastStatus, t("streamCopied"));
 });
 
 function renderLocalQueue() {
@@ -699,7 +709,7 @@ function renderLocalQueue() {
     title.textContent = file.name;
     const meta = document.createElement("div");
     meta.className = "queue-meta";
-    meta.textContent = `${(file.size / 1024 / 1024).toFixed(1)} MB · file locale`;
+    meta.textContent = `${(file.size / 1024 / 1024).toFixed(1)} MB · ${t("localFile")}`;
     body.append(title, meta);
     li.append(number, body);
     li.addEventListener("click", () => playLocalFile(index));
@@ -710,14 +720,14 @@ function renderLocalQueue() {
 function addLocalFiles(fileList) {
   const files = [...fileList].filter((file) => file.type.startsWith("audio/") || /\.(mp3|wav|ogg|m4a|aac|flac)$/i.test(file.name));
   if (!files.length) {
-    setStatus(els.broadcastStatus, "Non ho trovato file audio validi.", true);
+    setStatus(els.broadcastStatus, t("noAudioFiles"), true);
     return;
   }
   const firstNewIndex = state.localFiles.length;
   state.localFiles.push(...files);
   renderLocalQueue();
   if (!els.localPlayer.src) playLocalFile(firstNewIndex, false);
-  setStatus(els.broadcastStatus, `Aggiunti ${files.length} file locali.`);
+  setStatus(els.broadcastStatus, t("addedLocalFiles", { count: files.length }));
 }
 
 function playLocalFile(index, autoplay = true) {
@@ -756,15 +766,15 @@ let localElementSource = null;
 
 function relayEndpoints(rawUrl) {
   const value = rawUrl.trim().replace(/\/$/, "");
-  if (!value) throw new Error("Inserisci l’indirizzo del relay.");
+  if (!value) throw new Error(t("relayAddressNeeded"));
   let url;
   try {
     url = new URL(value);
   } catch {
-    throw new Error("Indirizzo relay non valido.");
+    throw new Error(t("relayAddressInvalid"));
   }
   if (!["http:", "https:", "ws:", "wss:"].includes(url.protocol)) {
-    throw new Error("Il relay deve usare HTTPS/WSS, oppure HTTP/WS solo per prove locali.");
+    throw new Error(t("relayProtocol"));
   }
   const httpProtocol = url.protocol === "ws:" ? "http:" : url.protocol === "wss:" ? "https:" : url.protocol;
   const wsProtocol = httpProtocol === "https:" ? "wss:" : "ws:";
@@ -786,24 +796,35 @@ function updateRelayRadioUrl() {
 els.relayUrl.addEventListener("input", updateRelayRadioUrl);
 els.copyRelayRadio.addEventListener("click", () => {
   if (!els.relayRadioUrl.value) {
-    setStatus(els.broadcastStatus, "Configura prima l’indirizzo del relay.", true);
+    setStatus(els.broadcastStatus, t("relayConfigureFirst"), true);
     return;
   }
-  copyText(els.relayRadioUrl.value, els.broadcastStatus, "Link radio del relay copiato per IMVU.");
+  copyText(els.relayRadioUrl.value, els.broadcastStatus, t("relayRadioCopied"));
 });
+
+function translateRelayMessage(message) {
+  if (!message) return t("relayError");
+  if (getLanguage() === "it") return message;
+  const translations = {
+    "Token di trasmissione non valido.": "Invalid broadcast token.",
+    "C’è già una trasmissione in corso.": "A broadcast is already live.",
+    "ffmpeg non è disponibile sul relay.": "ffmpeg is not available on the relay.",
+  };
+  return translations[message] || message;
+}
 
 async function startBroadcast() {
   if (broadcast) return;
   const endpoints = relayEndpoints(els.relayUrl.value);
   const token = els.relayToken.value.trim();
-  if (!token) throw new Error("Inserisci il token di trasmissione del relay.");
+  if (!token) throw new Error(t("relayTokenNeeded"));
   if (!els.broadcastLocal.checked && !els.broadcastMic.checked) {
-    throw new Error("Seleziona almeno file locali o microfono.");
+    throw new Error(t("selectSource"));
   }
   if (els.broadcastLocal.checked && !state.localFiles.length) {
-    throw new Error("Aggiungi almeno un file locale oppure attiva il microfono.");
+    throw new Error(t("addLocalOrMic"));
   }
-  if (!window.MediaRecorder) throw new Error("Questo browser non supporta MediaRecorder.");
+  if (!window.MediaRecorder) throw new Error(t("mediaRecorderUnsupported"));
 
   const audioContext = persistentAudioContext || new AudioContext();
   persistentAudioContext = audioContext;
@@ -833,14 +854,14 @@ async function startBroadcast() {
   const websocket = new WebSocket(endpoints.websocketUrl);
   websocket.binaryType = "arraybuffer";
   await new Promise((resolve, reject) => {
-    const timeout = setTimeout(() => reject(new Error("Il relay non risponde.")), 10000);
+    const timeout = setTimeout(() => reject(new Error(t("relayNoResponse"))), 10000);
     websocket.addEventListener("open", () => {
       clearTimeout(timeout);
       resolve();
     }, { once: true });
     websocket.addEventListener("error", () => {
       clearTimeout(timeout);
-      reject(new Error("Connessione al relay non riuscita."));
+      reject(new Error(t("relayConnectionFailed")));
     }, { once: true });
   });
   websocket.send(JSON.stringify({ type: "auth", token }));
@@ -861,10 +882,10 @@ async function startBroadcast() {
     try {
       const message = JSON.parse(event.data);
       if (message.type === "ready") {
-        setStatus(els.broadcastStatus, `In onda. In IMVU incolla: ${endpoints.radioUrl}`);
+        setStatus(els.broadcastStatus, t("onAir", { url: endpoints.radioUrl }));
       }
       if (message.type === "error") {
-        setStatus(els.broadcastStatus, message.message || "Errore del relay.", true);
+        setStatus(els.broadcastStatus, translateRelayMessage(message.message), true);
       }
     } catch {
       // Messaggi non JSON ignorati.
@@ -873,7 +894,7 @@ async function startBroadcast() {
   websocket.addEventListener("close", () => {
     if (broadcast?.websocket === websocket) {
       stopBroadcast(false);
-      setStatus(els.broadcastStatus, "Connessione al relay chiusa.", true);
+      setStatus(els.broadcastStatus, t("relayClosed"), true);
     }
   });
 
@@ -885,7 +906,7 @@ async function startBroadcast() {
   els.startBroadcast.disabled = true;
   els.stopBroadcast.disabled = false;
   els.relayRadioUrl.value = endpoints.radioUrl;
-  setStatus(els.broadcastStatus, "Collegamento al relay…");
+  setStatus(els.broadcastStatus, t("connectingRelay"));
 }
 
 function stopBroadcast(announce = true) {
@@ -905,7 +926,7 @@ function stopBroadcast(announce = true) {
   });
   els.startBroadcast.disabled = false;
   els.stopBroadcast.disabled = true;
-  if (announce) setStatus(els.broadcastStatus, "Trasmissione fermata.");
+  if (announce) setStatus(els.broadcastStatus, t("broadcastStopped"));
 }
 
 els.startBroadcast.addEventListener("click", async () => {
@@ -921,8 +942,44 @@ els.startBroadcast.addEventListener("click", async () => {
 els.stopBroadcast.addEventListener("click", () => stopBroadcast(true));
 window.addEventListener("beforeunload", () => stopBroadcast(false));
 
+function switchLanguage(language) {
+  const previousSpotifyTitle = els.spotifyTitle.textContent;
+  const previousBroadcastStatus = els.broadcastStatus.textContent;
+  setLanguage(normalizeLanguage(language));
+  localStorage.setItem(LANGUAGE_KEY, getLanguage());
+  const url = new URL(location.href);
+  url.searchParams.set("lang", getLanguage());
+  history.replaceState(null, "", url);
+
+  if (["Nessuna playlist collegata", "No playlist linked"].includes(previousSpotifyTitle)) {
+    els.spotifyTitle.textContent = t("noPlaylistLinked");
+  } else if (["Carico da Spotify…", "Loading from Spotify…"].includes(previousSpotifyTitle)) {
+    els.spotifyTitle.textContent = t("loadingSpotify");
+  } else if (["Contenuto Spotify collegato", "Spotify content linked"].includes(previousSpotifyTitle)) {
+    els.spotifyTitle.textContent = t("spotifyConnectedFallback");
+  }
+  if (!broadcast && ["Relay non collegato.", "Relay not connected.", ""].includes(previousBroadcastStatus)) {
+    setStatus(els.broadcastStatus, t("relayNotConnected"));
+  }
+
+  renderQueue();
+  renderLocalQueue();
+  refreshLua(false);
+  persist();
+}
+
+document.querySelectorAll("[data-language]").forEach((button) => {
+  button.addEventListener("click", () => switchLanguage(button.dataset.language));
+});
+
 restore();
+setLanguage(getLanguage());
+if (["Nessuna playlist collegata", "No playlist linked"].includes(els.spotifyTitle.textContent)) {
+  els.spotifyTitle.textContent = t("noPlaylistLinked");
+}
+setStatus(els.broadcastStatus, t("relayNotConnected"));
 renderQueue();
+renderLocalQueue();
 updateRelayRadioUrl();
 if (els.spotifyUrl.value.trim()) {
   loadSpotify(els.spotifyUrl.value).catch(() => {});

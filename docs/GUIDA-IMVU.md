@@ -1,5 +1,11 @@
 # Guida IMVU-Live-Music
 
+**Lingue:** **Italiano** · [English](GUIDE-IMVU.en.md)
+
+## Lingua
+
+Usa il selettore **IT / EN** in alto nella console. Puoi anche aprirla direttamente in italiano con `?lang=it` o in inglese con `?lang=en`. Lo script Lua generato usa la lingua selezionata per gli annunci in chat.
+
 ## Scegli la modalità
 
 | Modalità | Quando usarla | Serve un server? |

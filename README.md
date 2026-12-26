@@ -1,8 +1,10 @@
 # IMVU-Live-Music
 
+**Lingue:** **Italiano** · [English](README.en.md)
+
 [![Apri la console](https://img.shields.io/badge/Apri_la_console-IMVU--Live--Music-ff315f?style=for-the-badge)](https://sciascillo.github.io/IMVU-Live-Music/)
 
-Console gratuita e open source per portare musica nelle stanze IMVU dal browser.
+Console gratuita e open source per portare musica nelle stanze IMVU dal browser. Interfaccia, messaggi e script Lua generato sono disponibili in **italiano e inglese**: usa il selettore IT/EN oppure apri la console con `?lang=it` / `?lang=en`.
 
 È il **primo di tre progetti separati**:
 
@@ -119,6 +121,7 @@ Test delle funzioni principali:
 ```bash
 node --test tests/*.test.mjs
 node --check app.js
+node --check i18n.js
 node --check lib.js
 node --check server/relay.mjs
 ```
@@ -130,7 +133,10 @@ node --check server/relay.mjs
 ├── index.html          # Console web
 ├── styles.css          # Interfaccia
 ├── app.js              # Logica browser
+├── i18n.js             # Traduzioni interfaccia italiano/inglese
 ├── lib.js              # Parser e generatore Lua
+├── README.md           # Documentazione italiana
+├── README.en.md        # Documentazione inglese
 ├── server/
 │   ├── relay.mjs       # Relay WebSocket -> MP3
 │   ├── package.json
@@ -138,7 +144,8 @@ node --check server/relay.mjs
 ├── tests/
 │   └── lib.test.mjs
 └── docs/
-    └── GUIDA-IMVU.md
+    ├── GUIDA-IMVU.md
+    └── GUIDE-IMVU.en.md
 ```
 
 ## Limiti e responsabilità

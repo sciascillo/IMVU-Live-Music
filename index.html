@@ -20,6 +20,10 @@
         <a href="#imvu">IMVU</a>
         <a href="#radio">Radio live</a>
       </div>
+      <div class="language-switch" role="group" aria-label="Lingua / Language">
+        <button type="button" data-language="it" aria-pressed="true">IT</button>
+        <button type="button" data-language="en" aria-pressed="false">EN</button>
+      </div>
     </nav>
 
     <div class="hero-grid" id="top">
@@ -124,7 +128,7 @@
               </label>
               <button id="clear-queue" class="button danger" type="button">Svuota</button>
             </div>
-            <p id="queue-status" class="status" role="status" aria-live="polite"></p>
+            <p id="queue-status" class="status" role="status" aria-live="polite" data-no-translate></p>
           </div>
         </div>
 
@@ -133,9 +137,9 @@
             <div class="player-heading">
               <div>
                 <p class="eyebrow">Anteprima locale</p>
-                <h3 id="now-playing-title">Nessun brano selezionato</h3>
+                <h3 id="now-playing-title" data-no-translate>Nessun brano selezionato</h3>
               </div>
-              <span id="queue-count" class="pill">0 brani</span>
+              <span id="queue-count" class="pill" data-no-translate>0 brani</span>
             </div>
             <div class="video-shell">
               <div id="youtube-player" class="video-placeholder">Aggiungi un video per vedere l’anteprima.</div>
@@ -151,7 +155,7 @@
 
           <div class="card">
             <h3>Scaletta</h3>
-            <ol id="queue-list" class="queue-list"></ol>
+            <ol id="queue-list" class="queue-list" data-no-translate></ol>
             <p id="empty-queue" class="empty">La coda è vuota. Un silenzio molto elegante, ma poco ballabile.</p>
           </div>
         </div>
@@ -188,11 +192,11 @@
             <button id="spotify-use-title" class="button ghost dark" type="button">Usa titolo playlist</button>
           </div>
           <p class="hint">Apri il risultato giusto, copia il link YouTube e aggiungilo alla coda qui sopra.</p>
-          <p id="spotify-status" class="status" role="status" aria-live="polite"></p>
+          <p id="spotify-status" class="status" role="status" aria-live="polite" data-no-translate></p>
         </form>
 
         <div class="card spotify-embed-card">
-          <h3 id="spotify-title">Nessuna playlist collegata</h3>
+          <h3 id="spotify-title" data-no-translate>Nessuna playlist collegata</h3>
           <div id="spotify-embed" class="spotify-placeholder">
             Incolla un link Spotify per vedere qui il player ufficiale.
           </div>
@@ -270,7 +274,7 @@
               <p class="eyebrow">Script Lua</p>
               <h3>Pronto da incollare in IMVU</h3>
             </div>
-            <span id="script-track-count" class="pill">0 brani</span>
+            <span id="script-track-count" class="pill" data-no-translate>0 brani</span>
           </div>
           <textarea id="lua-output" spellcheck="false" aria-label="Script Lua generato"></textarea>
           <div class="button-row">
@@ -278,7 +282,7 @@
             <button id="download-lua" class="button secondary" type="button">Scarica .lua</button>
             <button id="refresh-lua" class="button ghost dark" type="button">Rigenera</button>
           </div>
-          <p id="lua-status" class="status" role="status" aria-live="polite"></p>
+          <p id="lua-status" class="status" role="status" aria-live="polite" data-no-translate></p>
           <ol class="steps">
             <li>Apri la Live Room in IMVU Web e entra in modalità decorazione.</li>
             <li>Premi <code>&lt;/&gt;</code>, crea un nuovo room script e incolla il codice.</li>
@@ -322,7 +326,7 @@
               <input id="local-files" type="file" accept="audio/*" multiple hidden>
             </label>
             <audio id="local-player" controls preload="metadata"></audio>
-            <ol id="local-queue" class="queue-list compact"></ol>
+            <ol id="local-queue" class="queue-list compact" data-no-translate></ol>
             <p class="hint">Usa soltanto musica tua, libera o per cui hai i diritti di trasmissione pubblica.</p>
           </div>
         </div>
@@ -350,7 +354,7 @@
             <button id="start-broadcast" class="button primary" type="button">Vai in onda</button>
             <button id="stop-broadcast" class="button danger" type="button" disabled>Ferma</button>
           </div>
-          <p id="broadcast-status" class="status" role="status" aria-live="polite">Relay non collegato.</p>
+          <p id="broadcast-status" class="status" role="status" aria-live="polite" data-no-translate>Relay non collegato.</p>
           <label>
             Link da incollare in IMVU
             <input id="relay-radio-url" type="text" readonly placeholder="https://radio.tuodominio.it/radio.mp3">
