@@ -159,3 +159,5 @@ node --check server/relay.mjs
 ## Licenza
 
 MIT. Vedi [LICENSE](LICENSE).
+
+[![🥟 Buy me a Panzerotto](https://img.shields.io/badge/%F0%9F%A5%9F_Buy_me_a_Panzerotto-ff315f?style=for-the-badge)](https://buymeacoffee.com/sciascillo)
